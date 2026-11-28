@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GP de São Paulo — Interlagos AO VIVO</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="live"><span class="dot"></span>AO VIVO</div>
+      <div class="event">
+        <span class="br-flag"><i></i></span>
+        <span class="event-name">GRANDE PRÊMIO DE SÃO PAULO</span>
+        <span class="event-sep"></span>
+        <span class="event-track">INTERLAGOS</span>
+      </div>
+      <div class="hud">
+        <div class="hud-box lap">
+          <span class="label">VOLTA</span>
+          <span class="value"><span id="lapNow">1</span><span class="of">/<span id="lapTotal">40</span></span></span>
+        </div>
+        <div class="hud-box">
+          <span class="label">TEMPO</span>
+          <span class="value" id="raceClock">00:00</span>
+        </div>
+        <div class="hud-box weather">
+          <span class="label">PISTA</span>
+          <span class="value" id="trackTemp">44.0°</span>
+        </div>
+        <div class="hud-box weather">
+          <span class="label">AR</span>
+          <span class="value" id="airTemp">26.0°</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="content">
+      <aside id="standings">
+        <div class="tower-head">
+          <span class="th-pos">POS</span>
+          <span class="th-driver">PILOTO</span>
+          <span class="th-team">EQUIPE</span>
+          <span class="th-gap">LÍDER</span>
+          <span class="th-tags"></span>
+        </div>
+        <div id="rows"></div>
+      </aside>
+
+      <section id="mapPanel">
+        <div class="map-info">
+          <div class="mi-title">AUTÓDROMO JOSÉ CARLOS PACE</div>
+          <div class="mi-sub">4.309 KM &nbsp;·&nbsp; 15 CURVAS &nbsp;·&nbsp; ANTI-HORÁRIO</div>
+          <div class="mi-sectors">
+            <span class="sec s1">S1</span><span class="sec s2">S2</span><span class="sec s3">S3</span>
+          </div>
+        </div>
+        <svg id="map" viewBox="0 0 1000 660" preserveAspectRatio="xMidYMid meet" aria-label="Mapa do circuito de Interlagos">
+          <defs>
+            <pattern id="checker" width="6" height="6" patternUnits="userSpaceOnUse">
+              <rect width="6" height="6" fill="#fff"/>
+              <rect width="3" height="3" fill="#111"/>
+              <rect x="3" y="3" width="3" height="3" fill="#111"/>
+            </pattern>
+          </defs>
+          <g id="trackLayer"></g>
+          <g id="labelLayer"></g>
+          <g id="carLayer"></g>
+        </svg>
+      </section>
+    </main>
+
+    <footer id="ticker">
+      <div class="ticker-tag"><span>DIREÇÃO DE PROVA</span></div>
+      <div class="ticker-viewport"><div id="tickerTrack"></div></div>
+    </footer>
+
+    <button id="fsBtn" title="Tela cheia (F)" aria-label="Tela cheia">⛶</button>
+
+    <div id="flagOverlay" class="overlay hidden">
+      <div class="checker-band"></div>
+      <div class="flag-text"><small>FIM DE PROVA</small>BANDEIRA QUADRICULADA</div>
+    </div>
+
+    <div id="podiumOverlay" class="overlay hidden">
+      <div class="podium-head">
+        <span class="ph-tag">RESULTADO FINAL</span>
+        <span class="ph-title">GRANDE PRÊMIO DE SÃO PAULO</span>
+      </div>
+      <div class="podium">
+        <div class="step p2"><div class="driver"></div><div class="block"><span>2</span></div></div>
+        <div class="step p1"><div class="driver"></div><div class="block"><span>1</span></div></div>
+        <div class="step p3"><div class="driver"></div><div class="block"><span>3</span></div></div>
+      </div>
+      <div class="podium-foot">PRÓXIMA CORRIDA EM <span id="podiumCount">10</span>s</div>
+    </div>
+
+    <div id="startOverlay" class="overlay hidden">
+      <div class="start-box">
+        <div class="start-tag">GRANDE PRÊMIO DE SÃO PAULO · <span id="startLaps">40</span> VOLTAS</div>
+        <div class="lights">
+          <span class="light"></span><span class="light"></span><span class="light"></span><span class="light"></span><span class="light"></span>
+        </div>
+        <div class="start-count" id="startCount">5</div>
+        <div class="start-sub">LARGADA EM INSTANTES · GRID SORTEADO</div>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
