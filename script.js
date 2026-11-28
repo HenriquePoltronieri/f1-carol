@@ -876,8 +876,15 @@ function updateTicker(dt) {
 
 // ------------------------- TELA CHEIA ---------------------------------
 function toggleFullscreen() {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-  else document.exitFullscreen?.();
+  const el = document.documentElement;
+  const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!isFs) {
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) Promise.resolve(req.call(el)).catch(() => {});
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) exit.call(document);
+  }
 }
 
 // ------------------------- LOOP PRINCIPAL -----------------------------
@@ -926,6 +933,9 @@ function init() {
   startCountdown();
   renderMap();
   $("fsBtn").addEventListener("click", toggleFullscreen);
+  // iPhone não suporta tela cheia: esconde o botão
+  const de = document.documentElement;
+  if (!de.requestFullscreen && !de.webkitRequestFullscreen) $("fsBtn").style.display = "none";
   document.addEventListener("keydown", (e) => {
     if (e.key === "f" || e.key === "F") toggleFullscreen();
   });
