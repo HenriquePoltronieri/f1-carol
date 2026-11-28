@@ -1,0 +1,9 @@
+Coloque aqui os logos das equipes (fundo transparente de preferência).
+O site procura estes nomes, em .webp, .png ou .svg (atuais: logos brancos da F1, formula1.com):
+
+  mclaren      ferrari       red-bull     mercedes
+  aston-martin alpine        williams     racing-bulls
+  haas         audi          cadillac
+
+Ex.: mclaren.png, red-bull.svg
+Se o arquivo não existir, aparece um selo com a sigla na cor da equipe.

@@ -441,3 +441,98 @@ html, body {
   .event-sep, .event-track { display: none; }
   .map-info { display: none; }
 }
+
+/* =====================================================================
+   ABAS, PNEUS E LOGOS
+   ===================================================================== */
+.tabs {
+  display: flex; align-items: stretch;
+  height: calc(3.6 * var(--u));
+  margin-bottom: calc(0.5 * var(--u));
+}
+.tab-btn {
+  font-family: var(--font);
+  font-size: calc(1.6 * var(--u)); font-weight: 700; letter-spacing: 0.12em;
+  padding: 0 calc(1.8 * var(--u));
+  background: #16161c; color: var(--muted);
+  border: 0; border-top: calc(0.4 * var(--u)) solid transparent;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.tab-btn.on { background: #fff; color: #000; border-top-color: var(--red); }
+
+.view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.view.hidden { display: none; }
+
+/* desenho do pneu */
+.tyre-ico { display: block; width: calc(3 * var(--u)); height: calc(3 * var(--u)); overflow: visible; }
+.tyre-ico text {
+  font-family: var(--font); font-size: 12px; font-weight: 700;
+  fill: currentColor; text-anchor: middle; dominant-baseline: central;
+}
+
+/* tabela de pneus (simplificada) */
+.tyre-head, .trow {
+  display: grid;
+  grid-template-columns: calc(6.04 * var(--u)) calc(0.62 * var(--u)) calc(11.38 * var(--u)) calc(6 * var(--u)) 1fr calc(10 * var(--u));
+  align-items: center;
+}
+.tyre-head {
+  grid-template-columns: calc(6.67 * var(--u)) calc(11.38 * var(--u)) calc(6 * var(--u)) 1fr calc(10 * var(--u));
+  height: calc(3.2 * var(--u));
+  font-size: calc(1.4 * var(--u)); color: var(--muted); letter-spacing: 0.14em; font-weight: 600;
+  border-top: calc(0.45 * var(--u)) solid var(--red);
+  background: #000;
+  margin-bottom: calc(0.3 * var(--u));
+}
+.th-tyre { text-align: center; }
+.tyre-head .r, .trow .tyre-age { text-align: right; padding-right: calc(1.4 * var(--u)); }
+#tyreRows {
+  flex: 1;
+  display: grid;
+  grid-template-rows: repeat(22, minmax(0, 1fr));
+  min-height: 0;
+}
+.trow {
+  background: var(--row);
+  border-bottom: 1px solid #0a0a0d;
+  font-size: calc(2.3 * var(--u));
+  overflow: hidden;
+}
+.trow:nth-child(even) { background: var(--row-alt); }
+.trow .pos {
+  align-self: stretch; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: calc(2.4 * var(--u));
+}
+.trow.leader .pos { background: #fff; color: #000; }
+.trow .bar { align-self: stretch; margin: calc(0.55 * var(--u)) 0; }
+.trow .code { font-weight: 700; font-size: calc(2.6 * var(--u)); letter-spacing: 0.04em; padding-left: calc(1.24 * var(--u)); }
+.trow .tyre-cell { display: flex; align-items: center; justify-content: center; }
+.trow .tyre-cell .tyre-ico { width: calc(3.3 * var(--u)); height: calc(3.3 * var(--u)); }
+.trow .tyre-name { font-weight: 700; font-size: calc(2.1 * var(--u)); letter-spacing: 0.06em; padding-left: calc(0.6 * var(--u)); }
+.trow .tyre-age { font-size: calc(2.3 * var(--u)); }
+.trow.pitting .code, .trow.pitting .tyre-age { color: #6c6c78; }
+
+/* logos das equipes (ou selo com sigla quando não há arquivo) */
+.row .team, .trow .team {
+  display: flex; align-items: center; gap: calc(0.7 * var(--u));
+  font-size: calc(1.7 * var(--u)); color: #c4c4cc; font-weight: 400; letter-spacing: 0.03em;
+  overflow: hidden; padding-left: calc(0.71 * var(--u)); min-width: 0;
+}
+.tname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tlogo {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: calc(3.6 * var(--u)); height: calc(2.2 * var(--u));
+  font-size: calc(1.15 * var(--u)); font-weight: 700; letter-spacing: 0.02em;
+  border-radius: 2px;
+}
+.tlogo.img { background: transparent; width: calc(3.4 * var(--u)); height: calc(2.6 * var(--u)); padding: 0; }
+.tlogo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.step .driver .pteam { display: flex; align-items: center; gap: calc(0.8 * var(--u)); }
+.step .driver .pteam .tlogo { width: calc(5 * var(--u)); height: calc(3 * var(--u)); font-size: calc(1.5 * var(--u)); }
+
+/* telas pequenas: tira a coluna de equipe da aba de pneus também */
+@media (orientation: landscape) and (max-height: 560px), (max-aspect-ratio: 13/10) and (max-width: 520px) {
+  .row .team { display: none; }
+}

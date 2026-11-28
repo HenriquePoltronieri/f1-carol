@@ -6,19 +6,19 @@
 // ------------------------- CONFIGURAÇÃO -------------------------------
 const CONFIG = {
   TOTAL_LAPS: 40,            // voltas da corrida
-  PIT_MIN_LAPS: 35,          // voltas mínimas entre dois pit stops do mesmo carro
   LAP_SECONDS: 36,           // segundos (reais) para uma volta no mapa
   SIM_SPEED: 1,              // multiplicador geral da simulação (2 = 2x mais rápido)
   ATTACK_INTERVAL: [4, 7],   // intervalo (s) entre "ataques" — controla frequência de ultrapassagens
   ATTACK_BOOST: 0.09,        // ganho de velocidade durante o ataque (+9%)
   ATTACK_DURATION: 3.0,      // duração do ataque (s)
-  ATTACK_MAX_GAP: 0.022,     // só ataca se estiver a menos disso (fração de volta) do carro da frente
+  ATTACK_MAX_GAP: 0.03,      // só ataca se estiver a menos disso (fração de volta) do carro da frente
   NOISE: 0.016,              // amplitude do ruído de velocidade (±1.6%) — mais alto = mais trocas
-  ELASTIC: 0.05,             // força do "elástico" que mantém o pelotão junto
+  ELASTIC_START: 0.07,       // força do "elástico" que segura o pelotão no começo da corrida
+  ELASTIC_END: 0.035,        // ...e no fim (menor = carros mais espalhados pela pista)
+  PACE_SPREAD: 0.014,        // diferença máxima de ritmo entre os carros (±1.4%)
   PAIR_COOLDOWN: 12,         // s até o mesmo par poder trocar de posição de novo
   NATURAL_PASS_GAP: 8,       // s mínimos entre ultrapassagens "naturais" (sem ataque)
   FOLLOW_GAP: 0.005,         // distância mínima (fração de volta) de quem está preso atrás
-  PIT_CHANCE_PER_LAP: 0.04,  // chance de cada carro decidir parar nos boxes a cada volta
   PIT_STOP_SECONDS: 2.2,     // tempo parado no box
   PIT_LANE_SPEED: 0.55,      // velocidade relativa no pit lane
   FLAG_SECONDS: 4,           // tempo da bandeira quadriculada
@@ -27,25 +27,36 @@ const CONFIG = {
   REAL_LAP_SECONDS: 72,      // escala p/ tempos e gaps exibidos parecerem reais (~1:12)
   MAX_TICKER: 6,             // máximo de mensagens pendentes na faixa do rodapé
   TICKER_SPEED: 0.055,       // velocidade da faixa (fração da largura da tela por segundo)
+  TAB_ROTATE: [25, 12],      // s mostrando CLASSIFICAÇÃO e PNEUS antes de alternar sozinho
 };
 
 const SCALE = CONFIG.REAL_LAP_SECONDS / CONFIG.LAP_SECONDS;
 
 // --------------------------- DADOS ------------------------------------
 // Grid da temporada 2026 (cores aproximadas — ajuste aqui se quiser)
+// logo: arquivo em assets/logos/<logo>.png (ou .svg / .webp). Sem arquivo => selo com a sigla.
+// Logos: versões brancas usadas pela F1 (formula1.com), em assets/logos/*.webp
 const TEAMS = [
-  { name: "McLaren",       color: "#ff8000" },
-  { name: "Ferrari",       color: "#e8002d" },
-  { name: "Red Bull",      color: "#3671c6" },
-  { name: "Mercedes",      color: "#27f4d2" },
-  { name: "Aston Martin",  color: "#229971" },
-  { name: "Alpine",        color: "#ff87bc" },
-  { name: "Williams",      color: "#64c4ff" },
-  { name: "Racing Bulls",  color: "#6692ff" },
-  { name: "Haas",          color: "#b6babd" },
-  { name: "Audi",          color: "#ff2d55" },
-  { name: "Cadillac",      color: "#d4af37" },
+  { name: "McLaren",       color: "#ff8000", short: "MCL", logo: "mclaren" },
+  { name: "Ferrari",       color: "#e8002d", short: "FER", logo: "ferrari" },
+  { name: "Red Bull",      color: "#3671c6", short: "RBR", logo: "red-bull" },
+  { name: "Mercedes",      color: "#27f4d2", short: "MER", logo: "mercedes" },
+  { name: "Aston Martin",  color: "#229971", short: "AMR", logo: "aston-martin" },
+  { name: "Alpine",        color: "#ff87bc", short: "ALP", logo: "alpine" },
+  { name: "Williams",      color: "#64c4ff", short: "WIL", logo: "williams" },
+  { name: "Racing Bulls",  color: "#6692ff", short: "RB",  logo: "racing-bulls" },
+  { name: "Haas",          color: "#b6babd", short: "HAA", logo: "haas" },
+  { name: "Audi",          color: "#ff2d55", short: "AUD", logo: "audi" },
+  { name: "Cadillac",      color: "#d4af37", short: "CAD", logo: "cadillac" },
 ];
+
+// Compostos de pneu: pace = ritmo relativo com pneu novo; life = voltas até precisar trocar
+const TYRES = {
+  S: { name: "MACIO", color: "#ff2b2b", pace: 0.006,  life: [11, 16] },
+  M: { name: "MÉDIO", color: "#ffd400", pace: 0,      life: [17, 24] },
+  H: { name: "DURO",  color: "#f2f2f2", pace: -0.005, life: [24, 32] },
+};
+const TYRE_WEAR = 0.012; // perda de ritmo (até -1.2%) conforme o pneu chega no fim da vida
 
 const DRIVERS = [
   { name: "Lando Norris",          code: "NOR", num: 1,  team: 0 },
@@ -360,7 +371,7 @@ function createCars() {
       <span class="bar" style="background:${team.color}"></span>
       <span class="code">${d.code}</span>
       <span class="num">${d.num}</span>
-      <span class="team">${team.name}</span>
+      <span class="team">${logoHTML(d.team)}<span class="tname">${team.name}</span></span>
       <span class="gap">—</span>
       <span class="tags">
         <span class="tag fl" title="Volta mais rápida"><svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M8 9V6M6.5 1.8h3" stroke="#fff" stroke-width="1.8" stroke-linecap="square"/></svg></span>
@@ -377,6 +388,24 @@ function createCars() {
       pit: row.querySelector(".tag.pit"), chg: row.querySelector(".chg"),
     };
     car.cache = { gap: "", fl: false, drs: false, pit: false, chg: 0, leader: false };
+
+    // linha da aba de pneus
+    const trow = document.createElement("div");
+    trow.className = "trow";
+    trow.innerHTML = `
+      <span class="pos">${idx + 1}</span>
+      <span class="bar" style="background:${team.color}"></span>
+      <span class="code">${d.code}</span>
+      <span class="tyre-cell"></span>
+      <span class="tyre-name"></span>
+      <span class="tyre-age"></span>`;
+    $("tyreRows").appendChild(trow);
+    car.trow = trow;
+    car.tel = {
+      pos: trow.querySelector(".pos"), cell: trow.querySelector(".tyre-cell"),
+      name: trow.querySelector(".tyre-name"), age: trow.querySelector(".tyre-age"),
+    };
+    car.tcache = { tyre: "", age: -1, pos: -1 };
 
     // carro no mapa
     const g = svgEl("g", { class: "car" }, carLayer);
@@ -396,11 +425,14 @@ function resetRace() {
   grid.forEach((car, i) => {
     car.dist = -0.004 - i * 0.0065;   // grid escalonado atrás da linha
     car.prevDist = car.dist;
-    car.speedFactor = 1 + rand(-0.006, 0.006);
+    car.speedFactor = 1 + rand(-CONFIG.PACE_SPREAD, CONFIG.PACE_SPREAD);
     car.nA = rand(0.6, 1); car.nB = rand(0.3, 0.7);
     car.fA = rand(0.05, 0.11); car.fB = rand(0.16, 0.3);
     car.pA = rand(0, Math.PI * 2); car.pB = rand(0, Math.PI * 2);
-    car.boostUntil = 0; car.pit = null; car.pitPlanned = false; car.pitCount = 0; car.lastPitLap = -999; car.pitThisLap = false;
+    car.boostUntil = 0; car.pit = null; car.pitPlanned = false; car.pitCount = 0; car.pitThisLap = false;
+    const r = Math.random();
+    car.usedTyres = new Set();
+    setTyre(car, r < 0.35 ? "S" : r < 0.85 ? "M" : "H", car.dist);
     car.lapStart = null; car.best = Infinity; car.chgDir = 0; car.chgUntil = 0;
     car.row.classList.remove("gain", "pitting");
     car.g.classList.remove("inpit");
@@ -443,6 +475,9 @@ function step(dt) {
   let sum = 0, cnt = 0;
   for (const c of cars) if (!c.pit) { sum += c.dist; cnt++; }
   const mean = cnt ? sum / cnt : 0;
+  // o elástico afrouxa ao longo da corrida => o grid vai se espalhando
+  const progress = clamp((order.length ? order[0].dist : 0) / CONFIG.TOTAL_LAPS, 0, 1);
+  const elasticK = CONFIG.ELASTIC_START + (CONFIG.ELASTIC_END - CONFIG.ELASTIC_START) * progress;
 
   // --- integra posições
   for (const c of cars) {
@@ -454,8 +489,8 @@ function step(dt) {
     } else {
       const noise = CONFIG.NOISE * (c.nA * Math.sin(T * c.fA + c.pA) * 0.6 + c.nB * Math.sin(T * c.fB + c.pB) * 0.4);
       const boost = c.boostUntil > T ? CONFIG.ATTACK_BOOST : 0;
-      const elastic = clamp(CONFIG.ELASTIC * (mean - c.dist), -0.08, 0.08);
-      v = base * c.speedFactor * (1 + noise + boost + elastic);
+      const elastic = clamp(elasticK * (mean - c.dist), -0.08, 0.08);
+      v = base * c.speedFactor * (1 + noise + boost + elastic + tyrePace(c));
     }
     c.dist += v * dt;
     handleTrackEvents(c);
@@ -493,7 +528,7 @@ function step(dt) {
   for (const c of cars) {
     if (c.pitJustExited) {
       c.pitJustExited = false;
-      pushTicker("pit", "BOXES:", `#${c.num} ${c.code} volta à pista em P${c.pos + 1}`);
+      pushTicker("pit", "BOXES:", `#${c.num} ${c.code} volta à pista em P${c.pos + 1} com pneus ${TYRES[c.tyre].name}S`);
     }
   }
 
@@ -516,7 +551,8 @@ function handleTrackEvents(c) {
     const lapsDone = Math.floor(d);
     if (c.lapStart !== null && lapsDone >= 1) {
       const lapTime = (T - c.lapStart) * SCALE;
-      if (!c.pitThisLap) {
+      // ignora voltas inválidas (ex.: passagem dupla pela linha durante o pit stop)
+      if (!c.pitThisLap && lapTime > CONFIG.REAL_LAP_SECONDS * 0.85) {
         if (lapTime < c.best) c.best = lapTime;
         if (lapTime < state.fastest.time) {
           state.fastest = { time: lapTime, car: c };
@@ -526,10 +562,12 @@ function handleTrackEvents(c) {
     }
     c.lapStart = T;
     c.pitThisLap = !!c.pit;
-    // decide se vai parar nesta volta
-    if (state.phase === "race" && !c.pit && !c.pitPlanned && lapsDone - c.lastPitLap >= CONFIG.PIT_MIN_LAPS &&
-        lapsDone >= 3 && lapsDone <= CONFIG.TOTAL_LAPS - 4 &&
-        state.pitsActive < 2 && Math.random() < CONFIG.PIT_CHANCE_PER_LAP) {
+    // decide se vai parar nesta volta: pneu gasto, ou ainda não usou 2 compostos perto do fim
+    const age = tyreAge(c);
+    const mustStop = c.usedTyres.size < 2 && lapsDone >= CONFIG.TOTAL_LAPS - 6;
+    if (state.phase === "race" && !c.pit && !c.pitPlanned &&
+        lapsDone >= 3 && lapsDone <= CONFIG.TOTAL_LAPS - 3 &&
+        (age >= c.tyreLife || mustStop) && state.pitsActive < (mustStop ? 3 : 2)) {
       c.pitPlanned = true;
       state.pitsActive++;
     }
@@ -539,7 +577,6 @@ function handleTrackEvents(c) {
   if (c.pitPlanned && !c.pit && crossed(p, d, TRACK.pitIn)) {
     c.pitPlanned = false;
     c.pitCount++;
-    c.lastPitLap = Math.floor(c.dist);
     c.pit = { stopped: false, stopUntil: 0 };
     c.pitThisLap = true;
     c.boostUntil = 0;
@@ -554,6 +591,7 @@ function handleTrackEvents(c) {
       c.pit.stopped = true;
       c.pit.stopUntil = T + CONFIG.PIT_STOP_SECONDS;
       c.dist = Math.floor(d - TRACK.pitStop) + TRACK.pitStop + 1e-6;
+      setTyre(c, chooseNextTyre(c), c.dist);
     }
     // saída
     if (c.pit.stopped && crossed(p, c.dist, TRACK.pitOut)) {
@@ -633,9 +671,119 @@ function showPodium() {
     el.innerHTML = `
       <div class="pnum">#${c.num} · ${c.code}</div>
       <div class="pname">${c.name}</div>
-      <div class="pteam">${c.teamName}</div>`;
+      <div class="pteam">${logoHTML(c.team)}<span>${c.teamName}</span></div>`;
   }
   $("podiumOverlay").classList.remove("hidden");
+}
+
+// ------------------------- PNEUS --------------------------------------
+function setTyre(c, compound, startDist) {
+  const t = TYRES[compound];
+  c.tyre = compound;
+  c.tyreStartDist = startDist;
+  c.tyreLife = Math.round(rand(t.life[0], t.life[1]));
+  c.usedTyres.add(compound);
+}
+
+function tyrePace(c) {
+  const t = TYRES[c.tyre];
+  const age = tyreAge(c);
+  return t.pace - TYRE_WEAR * Math.min(1, age / c.tyreLife);
+}
+
+function tyreAge(c) {
+  return Math.max(0, Math.floor(c.dist - c.tyreStartDist));
+}
+
+function chooseNextTyre(c) {
+  const remaining = CONFIG.TOTAL_LAPS - Math.floor(c.dist);
+  const all = Object.keys(TYRES);
+  // compostos que aguentam até o fim; entre eles, prefere um ainda não usado
+  let opts = all.filter((k) => TYRES[k].life[0] >= remaining);
+  if (!opts.length) opts = ["H", "M"];
+  let pool = opts.filter((k) => !c.usedTyres.has(k));
+  if (!pool.length) pool = all.filter((k) => !c.usedTyres.has(k));
+  if (!pool.length) pool = opts;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function tyreSVG(compound) {
+  const t = TYRES[compound];
+  return `<svg class="tyre-ico" viewBox="0 0 40 40" style="color:${t.color}" aria-label="Pneu ${t.name}"><use href="#tyreSym"/><text x="20" y="21">${compound}</text></svg>`;
+}
+
+// ------------------------- LOGOS DAS EQUIPES ---------------------------
+function logoHTML(teamIdx) {
+  const t = TEAMS[teamIdx];
+  if (t.logoSrc) return `<span class="tlogo img${t.emblem ? " mono" : ""}" data-team="${teamIdx}"><img src="${t.logoSrc}" alt="${t.name}"></span>`;
+  return `<span class="tlogo" data-team="${teamIdx}" style="background:${t.color};color:${textColorFor(t.color)}">${t.short}</span>`;
+}
+
+// Se existir assets/logos/<logo>.(png|svg|webp), troca o selo pela imagem
+function loadTeamLogos() {
+  TEAMS.forEach((t, i) => {
+    const exts = ["webp", "png", "svg"];
+    const tryNext = (k) => {
+      if (k >= exts.length) return;
+      const img = new Image();
+      img.onload = () => {
+        t.logoSrc = img.src;
+        document.querySelectorAll(`.tlogo[data-team="${i}"]`).forEach((el) => {
+          el.classList.add("img");
+          if (t.emblem) el.classList.add("mono");
+          el.removeAttribute("style");
+          el.innerHTML = `<img src="${img.src}" alt="${t.name}">`;
+        });
+      };
+      img.onerror = () => tryNext(k + 1);
+      img.src = `assets/logos/${t.logo}.${exts[k]}`;
+    };
+    tryNext(0);
+  });
+}
+
+// ------------------------- ABAS (CLASSIFICAÇÃO / PNEUS) ----------------
+const tabs = { current: "class", until: 0 };
+function setTab(name) {
+  tabs.current = name;
+  tabs.until = state.realTime + (name === "class" ? CONFIG.TAB_ROTATE[0] : CONFIG.TAB_ROTATE[1]);
+  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  $("viewClass").classList.toggle("hidden", name !== "class");
+  $("viewTyres").classList.toggle("hidden", name !== "tyres");
+  if (name === "class") applyOrder(state.order, true);
+  else renderTyres(true);
+}
+function updateTabs() {
+  if (state.realTime >= tabs.until) setTab(tabs.current === "class" ? "tyres" : "class");
+}
+
+let lastTyreRender = 0;
+let tyreOrder = [];
+function renderTyres(force) {
+  const now = state.realTime;
+  if (!force && now - lastTyreRender < 0.5) return;
+  lastTyreRender = now;
+  const o = state.order;
+  let changed = tyreOrder.length !== o.length;
+  if (!changed) for (let i = 0; i < o.length; i++) if (o[i] !== tyreOrder[i]) { changed = true; break; }
+  if (changed) {
+    const box = $("tyreRows");
+    o.forEach((c) => box.appendChild(c.trow));
+    tyreOrder = o.slice();
+  }
+  o.forEach((c, i) => {
+    const tc = c.tcache;
+    if (tc.pos !== i) { c.tel.pos.textContent = i + 1; tc.pos = i; c.trow.classList.toggle("leader", i === 0); }
+    if (tc.tyre !== c.tyre) {
+      c.tel.cell.innerHTML = tyreSVG(c.tyre);
+      c.tel.name.textContent = TYRES[c.tyre].name;
+      c.tel.name.style.color = TYRES[c.tyre].color;
+      tc.tyre = c.tyre;
+    }
+    const age = tyreAge(c);
+    if (age !== tc.age) { c.tel.age.textContent = age; tc.age = age; }
+    c.trow.classList.toggle("pitting", !!c.pit);
+  });
 }
 
 // ------------------------- CONTAGEM REGRESSIVA / LARGADA --------------
@@ -745,7 +893,10 @@ function renderTable(now) {
   o.forEach((c, i) => {
     const cache = c.cache;
     const gapSec = (leader.dist - c.dist) * CONFIG.REAL_LAP_SECONDS;
-    const gapTxt = i === 0 ? "LÍDER" : (gapSec >= 60 ? `+${fmtLap(gapSec)}` : `+${gapSec.toFixed(3)}`);
+    const lapsBehind = Math.floor(leader.dist - c.dist);
+    const gapTxt = i === 0 ? "LÍDER"
+      : lapsBehind >= 1 ? `+${lapsBehind} VOLTA${lapsBehind > 1 ? "S" : ""}`
+      : (gapSec >= 60 ? `+${fmtLap(gapSec)}` : `+${gapSec.toFixed(3)}`);
     if (gapTxt !== cache.gap) { c.el.gap.textContent = gapTxt; cache.gap = gapTxt; }
 
     const isLeader = i === 0;
@@ -898,7 +1049,7 @@ function frame(ts) {
   if (state.phase === "race" || state.phase === "flag") {
     step(dtReal * CONFIG.SIM_SPEED);
     renderMap();
-    renderTable(ts);
+    if (tabs.current === "class") renderTable(ts); else renderTyres(false);
     renderHud(ts);
     if (state.phase === "flag" && state.realTime >= state.phaseUntil) showPodium();
   } else if (state.phase === "podium") {
@@ -910,7 +1061,7 @@ function frame(ts) {
     }
   } else if (state.phase === "countdown") {
     renderMap();
-    renderTable(ts);
+    if (tabs.current === "class") renderTable(ts); else renderTyres(false);
     renderHud(ts);
     updateCountdown();
   }
@@ -918,6 +1069,7 @@ function frame(ts) {
     state.startHideAt = 0;
     $("startOverlay").classList.add("hidden");
   }
+  updateTabs();
   updateTicker(dtReal);
   updateTemps(ts);
   requestAnimationFrame(frame);
@@ -930,7 +1082,10 @@ function init() {
   buildTrack();
   createCars();
   tickerInit();
+  loadTeamLogos();
+  document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
   startCountdown();
+  setTab("class");
   renderMap();
   $("fsBtn").addEventListener("click", toggleFullscreen);
   // iPhone não suporta tela cheia: esconde o botão
